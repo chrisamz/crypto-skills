@@ -91,7 +91,7 @@ The tests use hand-computed cases and the bundled examples:
 - the backtest's timing, which proves a strategy can't trade on the day it observes;
 - daily compounding, gas, size caps, liquidity-limited withdrawals and hysteresis.
 
-CI runs them on Python 3.9, 3.12 and 3.13.
+CI runs them on Python 3.10, 3.12 and 3.13. The scripts themselves need only Python 3.8+.
 
 ## Privacy and support
 
