@@ -43,21 +43,62 @@ python scripts/explain_swap.py examples/pumpfun_buy.json
 
 Checked against recorded mainnet transactions: pump.fun fills reproduce to within 1 part in 10 million, PumpSwap fills to within 0.01%.
 
+## lending-allocation-backtest
+
+Ask Claude where to put stablecoins across DeFi lending markets, or whether a vault's "we beat Aave" is real. It backtests hold, equal-weight and yield-chasing strategies on daily rate history:
+
+- **No look-ahead:** each day's allocation is decided on the previous day's data. A perfect-foresight oracle is reported separately as the ceiling.
+- **Real frictions:** gas per transaction, position caps as a share of each market's TVL, and withdrawals limited by available liquidity, so exits get stuck at 100% utilization.
+- **The comparisons that matter:** against the best single market, not just the benchmark, plus a 14-day block bootstrap, a half-by-half split, a parameter grid, a walk-forward test, and capacity at several capital sizes.
+
+It ships real DefiLlama history for Aave v3 USDC and four Morpho USDC vaults on Ethereum, May 2024 to December 2026, and a helper to fetch any other pool.
+
+```bash
+python scripts/backtest_lending.py examples/usdc_lending_ethereum.csv --start 2025-12-04 \
+    --benchmark aave_v3_usdc --liquidity-markets aave_v3_usdc --capital 10000000
+```
+
+On that data:
+- With two markets, switching adds a steady 15–35 bps over Aave.
+- Across five markets at $1M, the 145 bps edge over Aave is just holding the highest-yield vault.
+- At $10M+ switching does add ~20 bps over the best single market, robust in the bootstrap, while the excess over Aave shrinks from 145 to 30 bps between $1M and $50M.
+
+The worked example is in `references/results.md`.
+
 ## Install (Claude Code)
 
 ```
 /plugin marketplace add chrisamz/crypto-skills
 /plugin install crypto-backtest-audit@crypto-skills
 /plugin install solana-swap-explainer@crypto-skills
+/plugin install lending-allocation-backtest@crypto-skills
 ```
 
 Then just ask, for example: "here's my bot's trade log, is the edge real?"
 
 To use a skill in claude.ai, download its `.skill` file from the [releases page](https://github.com/chrisamz/crypto-skills/releases) and upload it under Settings, Skills.
 
+## Tests
+
+```bash
+pip install pytest
+pytest -q tests
+```
+
+The tests use hand-computed cases and the bundled examples:
+- the audit metrics and flags;
+- the swap decoder's README accuracy claims, checked against the recorded mainnet transactions;
+- the backtest's timing, which proves a strategy can't trade on the day it observes;
+- daily compounding, gas, size caps, liquidity-limited withdrawals and hysteresis.
+
+CI runs them on Python 3.9, 3.12 and 3.13.
+
 ## Privacy and support
 
-Neither plugin sends anything to the author. `crypto-backtest-audit` works fully offline; `solana-swap-explainer` only contacts the RPC you choose. See each plugin's `PRIVACY.md`. For help or to report a problem, open an [issue](https://github.com/chrisamz/crypto-skills/issues).
+No plugin sends anything to the author:
+- `crypto-backtest-audit` and the lending backtest work fully offline.
+- `solana-swap-explainer` only contacts the RPC you choose.
+- The lending fetch helper only contacts DefiLlama's public yields API. See each plugin's `PRIVACY.md`. For help or to report a problem, open an [issue](https://github.com/chrisamz/crypto-skills/issues).
 
 ## Disclaimer
 

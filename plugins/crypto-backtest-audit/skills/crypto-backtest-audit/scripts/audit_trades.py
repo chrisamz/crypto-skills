@@ -34,7 +34,7 @@ import random
 import statistics
 import sys
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from collections.abc import Iterable
 from typing import Any
 
@@ -43,13 +43,19 @@ from typing import Any
 
 
 def _parse_time(v: str) -> float:
+    """Unix seconds, a slot or any number; or ISO-8601. ISO times without an offset are read
+    as UTC, not the machine's local zone, so mixed 'Z' and bare times line up."""
     v = v.strip()
+    if not v:
+        raise ValueError("empty time")
     try:
         return float(v)
     except ValueError:
         pass
-    s = v.replace("Z", "+00:00")
-    return datetime.fromisoformat(s).timestamp()
+    d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.timestamp()
 
 
 def load(args: argparse.Namespace) -> list[dict[str, Any]]:
@@ -61,21 +67,24 @@ def load(args: argparse.Namespace) -> list[dict[str, Any]]:
         for name in (args.pnl, args.size, args.asset, args.entity, args.time):
             if name and name not in cols:
                 sys.exit(f"column '{name}' not in CSV header: {cols}")
-        for r in reader:
+        for line, r in enumerate(reader, start=2):
             raw = (r.get(args.pnl) or "").strip()
             if raw == "" or raw.lower() in ("null", "none", "nan"):
                 skipped += 1
                 continue
-            t: dict[str, Any] = {"pnl": float(raw)}
-            if args.size:
-                s = (r.get(args.size) or "").strip()
-                t["size"] = float(s) if s else None
-            if args.asset:
-                t["asset"] = r[args.asset]
-            if args.entity:
-                t["entity"] = r[args.entity]
-            if args.time:
-                t["time"] = _parse_time(r[args.time])
+            try:
+                t: dict[str, Any] = {"pnl": float(raw)}
+                if args.size:
+                    s = (r.get(args.size) or "").strip()
+                    t["size"] = float(s) if s else None
+                if args.asset:
+                    t["asset"] = r[args.asset]
+                if args.entity:
+                    t["entity"] = r[args.entity]
+                if args.time:
+                    t["time"] = _parse_time(r[args.time] or "")
+            except ValueError as e:
+                sys.exit(f"line {line}: {e}")
             rows.append(t)
     if skipped:
         print(f"_note: skipped {skipped} rows with empty PnL (unfilled/unknown trades)._\n")
