@@ -1,6 +1,6 @@
 {
   "name": "crypto-skills",
-  "description": "Claude skills for crypto research: honest backtests, on-chain fill math, wallet analysis.",
+  "description": "Claude skills for crypto research: honest backtests, on-chain fill math, wallet analysis, DeFi lending allocation.",
   "owner": {
     "name": "chrisamz",
     "url": "https://github.com/chrisamz"
@@ -35,6 +35,22 @@
         "memecoin",
         "fees",
         "transaction"
+      ]
+    },
+    {
+      "name": "lending-allocation-backtest",
+      "source": "./plugins/lending-allocation-backtest",
+      "description": "Backtest stablecoin allocation across DeFi lending markets (Aave, Morpho vaults): hold vs equal-weight vs yield-chasing, with gas, size caps, withdrawal liquidity, block bootstrap, walk-forward and capacity checks.",
+      "category": "finance",
+      "tags": [
+        "defi",
+        "lending",
+        "aave",
+        "morpho",
+        "stablecoin",
+        "yield",
+        "backtest",
+        "vault"
       ]
     }
   ]
